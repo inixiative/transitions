@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.1 — permissions 0.30
+
+`@inixiative/permissions` ^0.30.0 (was ^0.29.0) and `@inixiative/json-rules` ^4.8.0. No source change:
+transitions calls no hydrator, which is what 0.30 reshaped.
+
+Why: an app on permissions 0.30 installed a second copy (0.29) for transitions alone.
+
 ## 0.10.0 — permissions 0.29: one schema map, `make…`, `bridgeData`
 
 **Breaking.** `@inixiative/permissions` ^0.29.0 (was ^0.27).
