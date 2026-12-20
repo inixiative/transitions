@@ -3,11 +3,12 @@
 ## 0.11.0 — json-rules and permissions are peer dependencies
 
 **Breaking.** Install `@inixiative/json-rules` ^4.14.0 and `@inixiative/permissions` ^1.4.0 beside
-transitions; they were regular dependencies.
+transitions, with `@inixiative/globals`, which both need. They were regular dependencies.
 
 Why: an app on permissions 1.x got a second copy (0.30) for transitions alone.
 
 - The `transitions` engine-globals namespace is gone. It never held a setting.
+- A CommonJS TypeScript consumer now gets the CommonJS types.
 
 ## 0.10.1 — permissions 0.30
 
