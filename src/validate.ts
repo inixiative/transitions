@@ -60,9 +60,24 @@ const validateMerge = (merge: Merge | undefined, errors: ValidationIssue[], path
       errors.push({ path, message: `unknown merge strategy "${merge}"`, code: 'invalid_merge' });
     return;
   }
-  if (!ARRAY_KINDS.has(merge.kind))
-    errors.push({ path, message: `unknown merge kind "${merge.kind}"`, code: 'invalid_merge' });
-  else if (!merge.path)
+  if (merge === null || typeof merge !== 'object' || Array.isArray(merge)) {
+    errors.push({
+      path,
+      message: 'merge must be a strategy name, array merge object, or function',
+      code: 'invalid_merge',
+    });
+    return;
+  }
+  if (typeof merge.kind !== 'string' || !ARRAY_KINDS.has(merge.kind))
+    errors.push({
+      path,
+      message:
+        typeof merge.kind === 'string'
+          ? `unknown merge kind "${merge.kind}"`
+          : 'merge `kind` must be a string',
+      code: 'invalid_merge',
+    });
+  else if (typeof merge.path !== 'string' || !merge.path)
     errors.push({
       path,
       message: `merge "${merge.kind}" requires a \`path\``,

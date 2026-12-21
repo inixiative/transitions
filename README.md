@@ -29,7 +29,7 @@ npm install @inixiative/transitions @inixiative/json-rules @inixiative/permissio
 ```
 
 - **Peer dependencies:** `@inixiative/json-rules` (`^4.14.0`), `@inixiative/permissions` (`^1.4.0`), and optional `typescript` (`>=6.0.0`). Both `@inixiative/json-rules` and `@inixiative/permissions` require `@inixiative/globals` (`^0.1.0`) as a peer dependency.
-- **Direct runtime dependencies:** `lodash-es` (`^4.18.1`) and `zod` (`^4.4.3`), installed automatically.
+- **Direct runtime dependency:** `lodash-es` (`^4.18.1`), installed automatically.
 
 ## Define and check transitions
 

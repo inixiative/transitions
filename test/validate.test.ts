@@ -59,6 +59,42 @@ describe('validateTransition', () => {
     });
   });
 
+  test('flags null, primitive, array, or non-string-path merge values without throwing', () => {
+    for (const bad of [null, 123, []]) {
+      const t: Transition = {
+        from: { predicate: true },
+        to: { predicate: true, merge: bad as never },
+      };
+      expect(() => validateTransition(t)).not.toThrow();
+      expect(validateTransition(t).errors).toContainEqual({
+        path: 'to.merge',
+        message: 'merge must be a strategy name, array merge object, or function',
+        code: 'invalid_merge',
+      });
+    }
+    const nonStringPath: Transition = {
+      from: { predicate: true },
+      to: { predicate: true, merge: { kind: 'append', path: 42 } as never },
+    };
+    expect(validateTransition(nonStringPath).errors).toContainEqual({
+      path: 'to.merge',
+      message: 'merge "append" requires a `path`',
+      code: 'invalid_merge',
+    });
+    for (const badKind of [{ toString: null }, Symbol('x'), null, 42]) {
+      const t: Transition = {
+        from: { predicate: true },
+        to: { predicate: true, merge: { kind: badKind, path: 'tags' } as never },
+      };
+      expect(() => validateTransition(t)).not.toThrow();
+      expect(validateTransition(t).errors).toContainEqual({
+        path: 'to.merge',
+        message: 'merge `kind` must be a string',
+        code: 'invalid_merge',
+      });
+    }
+  });
+
   test('flags a malformed permission rule (rel-rule missing its action)', () => {
     const t: Transition = {
       from: { predicate: true, permission: { rel: 'org' } as never },
