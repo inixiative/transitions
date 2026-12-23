@@ -1,9 +1,18 @@
 import { pathSegments, readOwnPath } from '@inixiative/json-rules';
-import { cloneDeep, isEqualWith, mergeWith, uniqWith } from 'es-toolkit';
+import { cloneDeepWith, isEqualWith, isPlainObject, mergeWith, omit, uniqWith } from 'es-toolkit';
 import type { Merge, MergeStrategy, Row } from './types';
 
 const UNSAFE_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
 const ARRAY_INDEX_SEGMENT = /^(?:0|[1-9]\d*)$/;
+
+// why: es-toolkit's cloneDeep assigns target[key] = value, which turns an own "__proto__" key
+// (from JSON.parse) into prototype mutation on the clone.
+const cloneDeep = <T>(value: T): T =>
+  cloneDeepWith(value, (at) =>
+    isPlainObject(at) && Object.hasOwn(at, '__proto__')
+      ? cloneDeep(omit(at as Record<string, unknown>, ['__proto__']))
+      : undefined,
+  );
 
 const toArray = (value: unknown): unknown[] =>
   Array.isArray(value) ? value : value === undefined ? [] : [value];

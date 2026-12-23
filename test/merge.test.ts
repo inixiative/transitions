@@ -103,6 +103,27 @@ describe('applyMerge', () => {
     expect((out.prices as { v: string }[]).map((p) => p.v)).toEqual(['9.99', '10.00']);
   });
 
+  test('deepMerge and append strip JSON-parsed __proto__ keys without dropping sibling fields or injecting prototypes', () => {
+    const base = { settings: { locked: true, role: 'viewer' } };
+    const changes = JSON.parse(
+      '{"settings":{"__proto__":{"role":"admin"},"theme":"dark"}}',
+    ) as Record<string, unknown>;
+    const merged = applyMerge('deepMerge', base, changes) as {
+      settings: Record<string, unknown>;
+    };
+    expect(merged.settings.locked).toBe(true);
+    expect(merged.settings.role).toBe('viewer');
+    expect(merged.settings.theme).toBe('dark');
+
+    const appendChanges = JSON.parse('{"__proto__":{"isAdmin":true},"tags":["b"]}') as Record<
+      string,
+      unknown
+    >;
+    const appended = applyMerge({ kind: 'append', path: 'tags' }, { tags: ['a'] }, appendChanges);
+    expect((appended as Record<string, unknown>).isAdmin).toBeUndefined();
+    expect(appended.tags).toEqual(['a', 'b']);
+  });
+
   test('callback merge gets full power', () => {
     const out = applyMerge(
       (rec: { n: number }, ch: { n?: number }) => ({ n: rec.n + (ch.n ?? 0) }),
