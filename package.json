@@ -42,8 +42,8 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.5.2",
-    "@inixiative/config": "^0.5.309",
-    "@inixiative/json-rules": "^4.15.1",
+    "@inixiative/config": "^0.5.310",
+    "@inixiative/json-rules": "^4.15.3",
     "@inixiative/permissions": "^1.5.0",
     "@types/bun": "1.4.4",
     "@types/lodash-es": "^4.17.12",
