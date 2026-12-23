@@ -64,17 +64,43 @@ describe('applyMerge', () => {
     expect(out.box.items).toEqual(['a', 'b']);
   });
 
-  test('append at a missing nested path creates intermediate objects and ignores prototype keys', () => {
-    const out = applyMerge(
-      { kind: 'append', path: 'nested.items' },
-      {},
-      { nested: { items: ['a'] } },
-    );
-    expect(out).toEqual({ nested: { items: ['a'] } });
+  test('append at bracket, quoted, and numeric-index paths preserves siblings and rejects prototype keys', () => {
+    const withSections = {
+      sections: [{ tags: ['a'], title: 'keep' }, { title: 'second' }],
+    };
+    const appended = applyMerge({ kind: 'append', path: 'sections[0].tags' }, withSections, {
+      sections: [{ tags: ['b'], title: 'keep' }, { title: 'second' }],
+    });
+    expect(appended).toEqual({
+      sections: [{ tags: ['a', 'b'], title: 'keep' }, { title: 'second' }],
+    });
+
+    const withQuoted = { meta: { 'a.b': ['x'] } };
+    expect(
+      applyMerge({ kind: 'append', path: 'meta["a.b"]' }, withQuoted, { meta: { 'a.b': ['y'] } }),
+    ).toEqual({ meta: { 'a.b': ['x', 'y'] } });
+
+    expect(applyMerge({ kind: 'append', path: 'a.0.b' }, {}, {})).toEqual({ a: [{ b: [] }] });
 
     const safe = applyMerge({ kind: 'append', path: '__proto__.polluted' }, {}, {});
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     expect(safe).toEqual({});
+  });
+
+  test('appendUnique dedupes Decimal-like values and byte arrays', () => {
+    const makeDecimal = (v: string) => ({
+      [Symbol.toStringTag]: 'Decimal',
+      v,
+      equals(other: unknown) {
+        return typeof other === 'object' && other !== null && (other as { v?: string }).v === v;
+      },
+    });
+    const out = applyMerge(
+      { kind: 'appendUnique', path: 'prices' },
+      { prices: [makeDecimal('9.99')] },
+      { prices: [makeDecimal('9.99'), makeDecimal('10.00')] },
+    );
+    expect((out.prices as { v: string }[]).map((p) => p.v)).toEqual(['9.99', '10.00']);
   });
 
   test('callback merge gets full power', () => {
