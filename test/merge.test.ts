@@ -64,6 +64,19 @@ describe('applyMerge', () => {
     expect(out.box.items).toEqual(['a', 'b']);
   });
 
+  test('append at a missing nested path creates intermediate objects and ignores prototype keys', () => {
+    const out = applyMerge(
+      { kind: 'append', path: 'nested.items' },
+      {},
+      { nested: { items: ['a'] } },
+    );
+    expect(out).toEqual({ nested: { items: ['a'] } });
+
+    const safe = applyMerge({ kind: 'append', path: '__proto__.polluted' }, {}, {});
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+    expect(safe).toEqual({});
+  });
+
   test('callback merge gets full power', () => {
     const out = applyMerge(
       (rec: { n: number }, ch: { n?: number }) => ({ n: rec.n + (ch.n ?? 0) }),
