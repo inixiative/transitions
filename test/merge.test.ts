@@ -101,9 +101,60 @@ describe('applyMerge', () => {
       { prices: [makeDecimal('9.99'), makeDecimal('10.00')] },
     );
     expect((out.prices as { v: string }[]).map((p) => p.v)).toEqual(['9.99', '10.00']);
+
+    const bytesOut = applyMerge(
+      { kind: 'appendUnique', path: 'digests' },
+      { digests: [Buffer.from([1, 2, 3])] as Uint8Array[] },
+      { digests: [new Uint8Array([1, 2, 3]), new Uint8Array([4, 5, 6])] },
+    );
+    expect((bytesOut.digests as Uint8Array[]).map((b) => [...b])).toEqual([
+      [1, 2, 3],
+      [4, 5, 6],
+    ]);
   });
 
-  test('deepMerge and append strip JSON-parsed __proto__ keys without dropping sibling fields or injecting prototypes', () => {
+  test('deepMerge preserves sibling fields on nested class instances without mutating the input', () => {
+    class Settings {
+      constructor(
+        public locked: boolean,
+        public theme: string,
+      ) {}
+    }
+    const original = new Settings(true, 'light');
+    const merged = applyMerge(
+      'deepMerge',
+      { settings: original },
+      { settings: { theme: 'dark' } as unknown as Settings },
+    );
+    expect(merged.settings.locked).toBe(true);
+    expect(merged.settings.theme).toBe('dark');
+    expect(original.theme).toBe('light');
+  });
+
+  test('deepMerge and append copy Buffer fields without aliasing caller memory', () => {
+    const recordBuf = Buffer.from('abc');
+    const changesBuf = Buffer.from('xyz');
+    const merged = applyMerge(
+      'deepMerge',
+      { payload: recordBuf, extra: Buffer.from('123') },
+      { extra: changesBuf },
+    );
+    merged.payload[0] = 'z'.charCodeAt(0);
+    merged.extra[0] = 'q'.charCodeAt(0);
+    expect(recordBuf.toString()).toBe('abc');
+    expect(changesBuf.toString()).toBe('xyz');
+
+    const appendBuf = Buffer.from('abc');
+    const appended = applyMerge(
+      { kind: 'append', path: 'tags' },
+      { payload: appendBuf, tags: ['a'] },
+      { tags: ['b'] },
+    );
+    appended.payload[0] = 'z'.charCodeAt(0);
+    expect(appendBuf.toString()).toBe('abc');
+  });
+
+  test('deepMerge and append strip JSON-parsed __proto__ keys on cloned objects without dropping siblings or injecting prototypes', () => {
     const base = { settings: { locked: true, role: 'viewer' } };
     const changes = JSON.parse(
       '{"settings":{"__proto__":{"role":"admin"},"theme":"dark"}}',

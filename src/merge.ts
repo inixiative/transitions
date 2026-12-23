@@ -1,18 +1,26 @@
 import { pathSegments, readOwnPath } from '@inixiative/json-rules';
-import { cloneDeepWith, isEqualWith, isPlainObject, mergeWith, omit, uniqWith } from 'es-toolkit';
+import {
+  cloneDeepWith,
+  isBuffer,
+  isEqualWith,
+  isPlainObject,
+  mergeWith,
+  omit,
+  uniqWith,
+} from 'es-toolkit';
 import type { Merge, MergeStrategy, Row } from './types';
 
 const UNSAFE_PATH_SEGMENTS = new Set(['__proto__', 'constructor', 'prototype']);
 const ARRAY_INDEX_SEGMENT = /^(?:0|[1-9]\d*)$/;
 
-// why: es-toolkit's cloneDeep assigns target[key] = value, which turns an own "__proto__" key
-// (from JSON.parse) into prototype mutation on the clone.
+// why: es-toolkit's cloneDeep turns own "__proto__" keys into prototype mutation and aliases Buffers via subarray().
 const cloneDeep = <T>(value: T): T =>
-  cloneDeepWith(value, (at) =>
-    isPlainObject(at) && Object.hasOwn(at, '__proto__')
-      ? cloneDeep(omit(at as Record<string, unknown>, ['__proto__']))
-      : undefined,
-  );
+  cloneDeepWith(value, (at) => {
+    if (isBuffer(at)) return Buffer.from(at);
+    if (isPlainObject(at) && Object.hasOwn(at, '__proto__'))
+      return cloneDeep(omit(at as Record<string, unknown>, ['__proto__']));
+    return undefined;
+  });
 
 const toArray = (value: unknown): unknown[] =>
   Array.isArray(value) ? value : value === undefined ? [] : [value];
@@ -46,9 +54,17 @@ const writeOwnPath = (record: Row, path: string, value: unknown): void => {
   current[segments[segments.length - 1]] = value;
 };
 
-// deepMerge replaces arrays wholesale rather than index-merging them (the intuitive default).
-const replaceArrays = (_target: unknown, source: unknown): unknown[] | undefined =>
-  Array.isArray(source) ? source : undefined;
+// why: deepMerge replaces arrays wholesale and recurses into plain-tagged class instances without mutating tagged values like Decimal.
+const replaceArrays = (target: unknown, source: unknown): unknown => {
+  if (Array.isArray(source)) return source;
+  if (
+    isPlainObject(source) &&
+    !isPlainObject(target) &&
+    Object.prototype.toString.call(target) === '[object Object]'
+  )
+    return mergeWith(target as Row, source as Row, replaceArrays);
+  return undefined;
+};
 
 /** A transition is persistable iff its merge is absent or a keyword strategy (callbacks are not). */
 export const isSerializableMerge = (merge?: Merge): boolean => typeof merge !== 'function';
