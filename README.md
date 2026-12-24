@@ -28,8 +28,8 @@ bun add @inixiative/transitions @inixiative/json-rules @inixiative/permissions @
 npm install @inixiative/transitions @inixiative/json-rules @inixiative/permissions @inixiative/globals
 ```
 
-- **Peer dependencies:** `@inixiative/json-rules` (`^4.14.0`), `@inixiative/permissions` (`^1.4.0`), and optional `typescript` (`>=6.0.0`). Both `@inixiative/json-rules` and `@inixiative/permissions` require `@inixiative/globals` (`^0.1.0`) as a peer dependency.
-- **Direct runtime dependency:** `lodash-es` (`^4.18.1`), installed automatically.
+- **Peer dependencies:** `@inixiative/json-rules` (`^4.15.5`), `@inixiative/permissions` (`^1.4.0`), and optional `typescript` (`>=6.0.0`). Both `@inixiative/json-rules` and `@inixiative/permissions` require `@inixiative/globals` (`^0.1.0`) as a peer dependency.
+- **Direct runtime dependency:** `es-toolkit` (`^1.54.0`), installed automatically.
 
 ## Define and check transitions
 

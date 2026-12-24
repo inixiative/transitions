@@ -1,12 +1,19 @@
-import { cloneDeep, get, isEqual, mergeWith, set, uniqWith } from 'lodash-es';
+import { isEqualValue, pathSegments, readOwnPath } from '@inixiative/json-rules';
+import { cloneDeep, isPlainObject, mergeWith, uniqWith } from 'es-toolkit';
 import type { Merge, MergeStrategy, Row } from './types';
 
 const toArray = (value: unknown): unknown[] =>
   Array.isArray(value) ? value : value === undefined ? [] : [value];
 
-// deepMerge replaces arrays wholesale rather than index-merging them (the intuitive default).
-const replaceArrays = (_target: unknown, source: unknown): unknown[] | undefined =>
-  Array.isArray(source) ? source : undefined;
+// Plain objects merge key by key; an array or any other value replaces the one before it.
+const copyValue = (_target: unknown, source: unknown): unknown => {
+  if (isPlainObject(source)) return undefined;
+  return Array.isArray(source) ? mergeWith([], source, copyValue) : cloneDeep(source);
+};
+
+/** Merge rows left to right into a new one that shares nothing with them. */
+const deepMerge = (...rows: Row[]): Row =>
+  rows.reduce<Row>((merged, row) => mergeWith(merged, row, copyValue), {});
 
 /** A transition is persistable iff its merge is absent or a keyword strategy (callbacks are not). */
 export const isSerializableMerge = (merge?: Merge): boolean => typeof merge !== 'function';
@@ -30,15 +37,14 @@ export const applyMerge = <R extends Row>(
   const strategy: MergeStrategy = merge ?? 'spread';
 
   if (strategy === 'spread') return { ...record, ...changes };
-  // clone BOTH inputs: mergeWith assigns nested objects/arrays from `changes` by reference, which
-  // would alias the caller's `changes` into the returned record (a mutation footgun for a pure guard).
-  if (strategy === 'deepMerge')
-    return mergeWith(cloneDeep(record), cloneDeep(changes), replaceArrays);
+  if (strategy === 'deepMerge') return deepMerge(record, changes) as R;
 
   // field-scoped array strategies: spread the rest of `changes`, then concat at `path`.
   const { kind, path } = strategy;
-  const base = cloneDeep({ ...record, ...changes }) as R;
-  const merged = [...toArray(get(record, path)), ...toArray(get(changes, path))];
-  set(base as Row, path, kind === 'appendUnique' ? uniqWith(merged, isEqual) : merged);
-  return base;
+  const appended = [...toArray(readOwnPath(record, path)), ...toArray(readOwnPath(changes, path))];
+  const atPath = pathSegments(path).reduceRight<unknown>(
+    (value, key) => ({ [key]: value }),
+    kind === 'appendUnique' ? uniqWith(appended, isEqualValue) : appended,
+  );
+  return deepMerge({ ...record, ...changes }, atPath as Row) as R;
 };

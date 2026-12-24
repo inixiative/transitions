@@ -4,5 +4,5 @@ export default node({
   entry: ['index.ts'],
   minify: true,
   treeshake: true,
-  external: ['@inixiative/json-rules', 'lodash-es'],
+  external: ['@inixiative/json-rules', 'es-toolkit'],
 });
