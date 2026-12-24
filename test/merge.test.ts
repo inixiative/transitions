@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { Transition } from '../index';
+import type { Row, Transition } from '../index';
 import { applyMerge, isSerializable, isSerializableMerge } from '../index';
 
 describe('applyMerge', () => {
@@ -64,7 +64,7 @@ describe('applyMerge', () => {
     expect(out.box.items).toEqual(['a', 'b']);
   });
 
-  test('append at bracket, quoted, and numeric-index paths preserves siblings and rejects prototype keys', () => {
+  test('append reads a bracketed path, keeps its siblings and writes no prototype key', () => {
     const withSections = {
       sections: [{ tags: ['a'], title: 'keep' }, { title: 'second' }],
     };
@@ -79,8 +79,6 @@ describe('applyMerge', () => {
     expect(
       applyMerge({ kind: 'append', path: 'meta["a.b"]' }, withQuoted, { meta: { 'a.b': ['y'] } }),
     ).toEqual({ meta: { 'a.b': ['x', 'y'] } });
-
-    expect(applyMerge({ kind: 'append', path: 'a.0.b' }, {}, {})).toEqual({ a: [{ b: [] }] });
 
     const safe = applyMerge({ kind: 'append', path: '__proto__.polluted' }, {}, {});
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
@@ -113,48 +111,7 @@ describe('applyMerge', () => {
     ]);
   });
 
-  test('deepMerge preserves sibling fields on nested class instances without mutating the input', () => {
-    class Settings {
-      constructor(
-        public locked: boolean,
-        public theme: string,
-      ) {}
-    }
-    const original = new Settings(true, 'light');
-    const merged = applyMerge(
-      'deepMerge',
-      { settings: original },
-      { settings: { theme: 'dark' } as unknown as Settings },
-    );
-    expect(merged.settings.locked).toBe(true);
-    expect(merged.settings.theme).toBe('dark');
-    expect(original.theme).toBe('light');
-  });
-
-  test('deepMerge and append copy Buffer fields without aliasing caller memory', () => {
-    const recordBuf = Buffer.from('abc');
-    const changesBuf = Buffer.from('xyz');
-    const merged = applyMerge(
-      'deepMerge',
-      { payload: recordBuf, extra: Buffer.from('123') },
-      { extra: changesBuf },
-    );
-    merged.payload[0] = 'z'.charCodeAt(0);
-    merged.extra[0] = 'q'.charCodeAt(0);
-    expect(recordBuf.toString()).toBe('abc');
-    expect(changesBuf.toString()).toBe('xyz');
-
-    const appendBuf = Buffer.from('abc');
-    const appended = applyMerge(
-      { kind: 'append', path: 'tags' },
-      { payload: appendBuf, tags: ['a'] },
-      { tags: ['b'] },
-    );
-    appended.payload[0] = 'z'.charCodeAt(0);
-    expect(appendBuf.toString()).toBe('abc');
-  });
-
-  test('deepMerge and append strip JSON-parsed __proto__ keys on cloned objects without dropping siblings or injecting prototypes', () => {
+  test('a __proto__ key parsed from JSON never becomes the prototype of the result', () => {
     const base = { settings: { locked: true, role: 'viewer' } };
     const changes = JSON.parse(
       '{"settings":{"__proto__":{"role":"admin"},"theme":"dark"}}',
@@ -190,11 +147,12 @@ describe('applyMerge', () => {
   });
 
   test('deepMerge does not alias the caller changes into the result', () => {
-    const changes = { meta: { z: 3 }, tags: ['z'] };
-    const out = applyMerge('deepMerge', record, changes);
+    const changes = { meta: { z: 3 }, tags: ['z'], at: new Date(0) };
+    const out = applyMerge<Row>('deepMerge', record, changes);
     // result must not share references with `changes` — mutating the output is a footgun otherwise
     expect(out.meta).not.toBe(changes.meta);
     expect(out.tags).not.toBe(changes.tags);
+    expect(out.at).not.toBe(changes.at);
     (out.tags as string[]).push('mutated');
     expect(changes.tags).toEqual(['z']);
   });

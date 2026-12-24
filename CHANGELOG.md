@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.1 — es-toolkit replaces lodash-es
+
+- `appendUnique` compares values with json-rules' `isEqualValue`, as `check()` does, so two equal
+  Prisma `Decimal`s, or the same bytes in a `Buffer` and a `Uint8Array`, count as one. It needs
+  `@inixiative/json-rules` ^4.15.5, now the peer.
+- An `append` path reads as a rule's field does: `meta["a.b"]` is the key `a.b`, and `a.b` is always
+  two keys. lodash read `a.b` as one key where the record had one.
+- In `deepMerge` and `append`, an object merged onto a class instance replaces it, and a Node
+  `Buffer` in the result shares its bytes with the input. Rows of plain data merge as before.
+
+Why: every inixiative package uses one utility library (Aron 2026-12-23).
+
 ## 0.11.0 — json-rules and permissions are peer dependencies
 
 **Breaking.** Install `@inixiative/json-rules` ^4.14.0 and `@inixiative/permissions` ^1.4.0 beside
