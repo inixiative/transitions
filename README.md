@@ -449,6 +449,10 @@ Every value and type exported from `@inixiative/transitions`:
 
 **Footprint (`v0.11.0`):** 559 lines (23 KB) of production TypeScript across `index.ts` and 8 files in `src/`; 1,321 lines (47 KB) across 8 test files (91 tests, 161 assertions).
 
+## Contributing
+
+Contributions are welcome. Read the [contributing guide](https://github.com/inixiative/.github/blob/main/CONTRIBUTING.md) before you open a pull request. Aron Greenspan and the inixiative project own all inixiative work, and merged contributions become theirs under the contributor agreement.
+
 ## License
 
 MIT
