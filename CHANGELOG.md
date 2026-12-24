@@ -6,9 +6,11 @@
   Prisma `Decimal`s, or the same bytes in a `Buffer` and a `Uint8Array`, count as one. It needs
   `@inixiative/json-rules` ^4.15.5, now the peer.
 - An `append` path reads as a rule's field does: `meta["a.b"]` is the key `a.b`, and `a.b` is always
-  two keys. lodash read `a.b` as one key where the record had one.
+  two keys. lodash read `a.b` as one key where the record had one. Where the path crosses an array
+  slot that isn't there, the result holds an object, not an array.
 - In `deepMerge` and `append`, an object merged onto a class instance replaces it, and a Node
-  `Buffer` in the result shares its bytes with the input. Rows of plain data merge as before.
+  `Buffer` in the result shares its bytes with the input. A record that contains itself throws.
+  Rows of plain data merge as before.
 
 Why: every inixiative package uses one utility library (Aron 2026-12-23).
 
