@@ -67,7 +67,7 @@ map's supplied models (`actor:User.id`), and `__actor`, `getActor` and the `Acto
 - A `{ rule }` follows permissions 0.27's gate (see its changelog); a rule the gate refuses makes
   every check on that schema throw.
 - **Why.** Published 0.8.0 depends on permissions `^0.24.0`, so an app on 0.26 or later carried a
-  second copy of the library (Zealot's lockfile held 0.24.0 nested under transitions).
+  second copy of the library (0.24.0 nested under transitions).
 
 ## 0.8.0
 
@@ -159,9 +159,9 @@ map's supplied models (`actor:User.id`), and `__actor`, `getActor` and the `Acto
   offset or magnitude — throws rather than return the wrong set.
 - json-rules `^2.27.0`: date and aggregate `bind` on `check()`, `offset` on path and bind,
   `{ path }` magnitudes.
-- **First consumer:** Zealot platform alert incidents. `autoResolve` reads each incident's
+- **First consumer:** alert incidents. `autoResolve` reads each incident's
   window off its own rule — `lastBreachedAt before { ago: { seconds: { path:
-  '$.platformAlertRule.autoResolveAfterSeconds' } } }` — and is checked per incident under a row
+  '$.alertRule.autoResolveAfterSeconds' } } }` — and is checked per incident under a row
   lock with `checkTransition`.
 
 ## 0.1.0 — reference rebac evaluator replaced by a permissions adapter
